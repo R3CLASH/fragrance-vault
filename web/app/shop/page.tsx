@@ -28,11 +28,10 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
   ]);
   const filtered = !!(sp.category || sp.brand || sp.gender || sp.q);
   const tint = TINTS[sp.gender || ''] || (sp.category === 'for-her' ? TINTS['for-her'] : sp.category === 'for-him' ? TINTS['for-him'] : '#FF9E3D');
-  const heading = sp.brand ? brands.find((b) => b.slug === sp.brand)?.name : sp.category ? categories.find((c) => c.slug === sp.category)?.name : null;
 
   return (
     <div className="shop">
-      <PageHero compact title={heading ? 'Shop' : 'Choose your'} highlight={heading ? `${heading}.` : 'deposit box.'}
+      <PageHero compact title="Choose your" highlight="deposit box."
         lead="Authentic perfumes, one bottle per box. Choose men's or women's, or a house, and watch the vault wheel reshape itself into a bottle."
         aside={<div className="shop-canvas"><ShopWheel filtered={filtered} tint={tint} /></div>} />
 
