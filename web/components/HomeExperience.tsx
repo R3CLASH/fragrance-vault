@@ -3,18 +3,17 @@
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import type { Home, Product } from '@/lib/strapi';
-import { money } from '@/lib/format';
-import { particleCloud, vaultTunnel } from '@/lib/engines';
+import { particleCloud } from '@/lib/engines';
 import { onFrame, type Frame } from '@/lib/scroll';
 import { drawerSwing } from './Motion';
+import HeroVault from './HeroVault';
+import { Houses, Ranges, type House, type Range } from './HomeSections';
 import ProductCard from './ProductCard';
 
 const cl = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const ez = (v: number) => v * v * (3 - 2 * v);
 
-export default function HomeExperience({ home, boxes }: { home: Home; boxes: Product[] }) {
+export default function HomeExperience({ home, boxes, ranges, houses }: { home: Home; boxes: Product[]; ranges: Range[]; houses: House[] }) {
   const root = useRef<HTMLDivElement>(null);
-  const hero = home.featuredProduct;
   const words = home.marqueeWords;
   const marquee = (words ? words.split(',') : boxes.map((b) => b.brand?.name || b.name)).map((w) => w.trim()).filter(Boolean);
 
@@ -22,24 +21,18 @@ export default function HomeExperience({ home, boxes }: { home: Home; boxes: Pro
     const el = root.current; if (!el) return;
     const $ = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s) as T;
     const $$ = (s: string) => Array.from(el.querySelectorAll<HTMLElement>(s));
-    const heroEl = $('[data-pin=hero]'), heroS = $('[data-stick=hero]'), iris = $('[data-iris]'), ring = $('[data-ring]');
     const combo = $('[data-pin=combo]'), comboS = $('[data-stick=combo]'), scene = $('[data-scene]'), dial = $('[data-dial]');
-    const cta = $('[data-cta]'), sh = $('[data-sh]'), mq = $('[data-mq]'), c2 = $('.ch2');
-    const small = window.innerWidth < 700;
-    const T = vaultTunnel($<HTMLCanvasElement>('#tunnel'), small ? 1100 : 1800, () => $<HTMLImageElement>('#heroImg'));
-    const B = particleCloud($<HTMLCanvasElement>('#comboCv'), 'dust', small ? 900 : 1300);
+    const cta = $('[data-cta]'), sh = $('[data-sh]'), mq = $('[data-mq]');
+    const B = particleCloud($<HTMLCanvasElement>('#comboCv'), 'dust', window.innerWidth < 700 ? 900 : 1300);
     const shapes = ['dust', 'wheel', 'bottle'];
-    const chs = $$('[data-ch]'), c2c = c2.firstElementChild as HTMLElement, bars = $$('.bars i'), shs = Array.from(sh.children) as HTMLElement[];
+    const bars = $$('.bars i'), shs = Array.from(sh.children) as HTMLElement[];
     let H = 0, W = 0, step = -1, idle = 0;
     // measurements taken in the read phase, used in the write phase
-    let hr = { top: 0, height: 1 }, tt = 0, ir = { top: 0, width: 0 }, cr = { top: 0, height: 1 }, ctaTop = 0;
-    const onMove = (e: MouseEvent) => { T.mx = e.clientX / window.innerWidth - 0.5; T.my = e.clientY / window.innerHeight - 0.5; };
-    heroS.addEventListener('mousemove', onMove);
+    let cr = { top: 0, height: 1 }, ctaTop = 0;
 
     const read = () => {
-      const a = heroEl.getBoundingClientRect(), b = iris.getBoundingClientRect(), c = combo.getBoundingClientRect();
-      hr = { top: a.top, height: a.height }; ir = { top: b.top, width: b.width }; cr = { top: c.top, height: c.height };
-      tt = c2c.getBoundingClientRect().top - heroS.getBoundingClientRect().top;
+      const c = combo.getBoundingClientRect();
+      cr = { top: c.top, height: c.height };
       ctaTop = cta.getBoundingClientRect().top;
     };
 
@@ -47,30 +40,11 @@ export default function HomeExperience({ home, boxes }: { home: Home; boxes: Pro
       // keep the pinned lengths stable while a phone's address bar slides in and out
       if (!H || f.vw !== W || Math.abs(f.vh - H) > 120) {
         H = f.vh; W = f.vw; idle = 0;
-        heroEl.style.height = H * 3.8 + 'px'; heroS.style.height = H + 'px';
-        combo.style.height = H * 3 + 'px'; comboS.style.height = H + 'px'; iris.style.marginTop = -H + 'px';
+        combo.style.height = H * 3 + 'px'; comboS.style.height = H + 'px';
         return; // measure again next frame with the new heights
       }
       // nothing moved and the marquee skew has settled: skip the frame
       if (f.dy === 0 && Math.abs(f.v) < 0.05) { if (++idle > 2) return; } else idle = 0;
-
-      const ph = cl(-hr.top / Math.max(1, hr.height - H));
-      T.p = cl(ph / 0.5); T.tt = tt;
-      const o = [1 - cl((ph - 0.04) / 0.1), cl((ph - 0.19) / 0.06) * (1 - cl((ph - 0.34) / 0.07)), cl((ph - 0.46) / 0.08)];
-      const sc = [1 + (1 - o[0]) * 1.6, 0.75 + 0.25 * cl((ph - 0.19) / 0.06) + cl((ph - 0.34) / 0.07) * 1.2, 1];
-      chs.forEach((c, i) => { c.style.opacity = String(o[i]); c.style.visibility = o[i] < 0.02 ? 'hidden' : 'visible'; c.style.transform = sc[i] === 1 ? '' : `scale(${sc[i]})`; });
-
-      // iris: the next section opens through a widening aperture, only after the bottle has had its moment
-      const pi = cl((H - ir.top) / H / 0.85 - 0.15 / 0.85);
-      if (pi >= 1) { iris.style.clipPath = ''; ring.style.opacity = '0'; }
-      else {
-        const r = ez(pi) * Math.hypot(ir.width, H) * 0.56, cyL = H / 2 - ir.top;
-        iris.style.clipPath = `circle(${r}px at 50% ${cyL}px)`;
-        ring.style.opacity = String(cl((r - 50) / 90));
-        ring.style.width = ring.style.height = r * 2 + 'px';
-        ring.style.transform = `translate3d(${ir.width / 2 - r}px, ${cyL - r}px, 0)`;
-        (ring.firstElementChild as HTMLElement).style.transform = `rotate(${pi * 220}deg)`;
-      }
 
       mq.style.transform = `translate3d(${-f.y * 0.12}px, 0, 0) skewX(${Math.max(-24, Math.min(24, f.v * -0.5))}deg)`;
 
@@ -92,50 +66,14 @@ export default function HomeExperience({ home, boxes }: { home: Home; boxes: Pro
     };
     const offFrame = onFrame(write, read);
     const offDrawers = drawerSwing(() => $$('[data-dr]'));
-    return () => { offFrame(); offDrawers(); T.stop(); B.stop(); heroS.removeEventListener('mousemove', onMove); };
+    return () => { offFrame(); offDrawers(); B.stop(); };
   }, [home.steps]);
 
   return (
     <div ref={root} className="home">
-      <section className="hero" data-pin="hero">
-        <div className="hero-stick" data-stick="hero">
-          <canvas className="fill" id="tunnel" aria-hidden="true" />
-          {hero?.image ? <img id="heroImg" src={hero.image.url} alt="" style={{ position: 'absolute', left: 0, top: 0, width: 2, height: 2, opacity: 0 }} /> : null}
-          <div className="ch ch0" data-ch="0">
-            <div className="eyebrow rule">{home.heroEyebrow}</div>
-            <h1>{home.heroTitle} <span className="gold-text">{home.heroHighlight}</span></h1>
-            <p className="lead">{home.heroText}</p>
-            <Link className="btn" href="/shop">Skip to the shop</Link>
-            <div className="cue" aria-hidden="true"><span>SCROLL</span><i /></div>
-          </div>
-          <div className="ch ch1" data-ch="1" aria-hidden="true">
-            <span className="eyebrow">{home.chapterEyebrow}</span>
-            <p className="big">{home.chapterTitle}</p>
-            <p className="lead">{home.chapterText}</p>
-          </div>
-          <div className="ch ch2" data-ch="2">
-            {hero ? (
-              <>
-                <span className="eyebrow" style={{ color: '#9fd4ff', textShadow: '0 0 20px #050505' }}>Found in the vault{hero.brand ? ` · ${hero.brand.name}` : ''}</span>
-                <p className="name">{hero.name}</p>
-                <span className="price">{money(hero.current)}</span>
-                <div className="row">
-                  <Link className="btn btn-gold" href="/shop">Enter the shop</Link>
-                  <Link className="btn" href={`/product/${hero.slug}`}>See this scent</Link>
-                </div>
-              </>
-            ) : (
-              <>
-                <span className="eyebrow">Found in the vault</span>
-                <div className="row"><Link className="btn btn-gold" href="/shop">Enter the shop</Link></div>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
+      <HeroVault home={home} />
 
-      <section className="iris" data-iris>
-        <div className="iris-ring" data-ring aria-hidden="true"><i /></div>
+      <section className="iris" id="boxes">
         <div className="wrap section">
           <div className="sec-head">
             <div><span className="eyebrow">{home.boxesEyebrow}</span><h2>{home.boxesTitle}</h2></div>
@@ -149,6 +87,8 @@ export default function HomeExperience({ home, boxes }: { home: Home; boxes: Pro
           <div data-mq>{[0, 1, 2, 3].flatMap((k) => marquee.map((w, i) => <span key={`${k}-${i}`}>{w}</span>))}</div>
         </div>
       </section>
+
+      <Ranges ranges={ranges} />
 
       <section className="combo" data-pin="combo">
         <div className="combo-stick" data-stick="combo">
@@ -170,6 +110,8 @@ export default function HomeExperience({ home, boxes }: { home: Home; boxes: Pro
           </div>
         </div>
       </section>
+
+      <Houses houses={houses} />
 
       <section className="cta" data-cta>
         <div className="wrap cta-in">

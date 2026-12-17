@@ -26,7 +26,7 @@ export default async function About() {
 
   return (
     <div className="about">
-      <PageHero eyebrow={`About ${g.siteName}`} title="Perfume, kept under" highlight="lock and key." plate="The house"
+      <PageHero title="Perfume, kept under" highlight="lock and key."
         lead="We keep a vault of authentic designer and Middle Eastern perfumes, and open it to the whole island with secure insured delivery.">
         <Link className="btn btn-gold" href="/shop">Open the collection</Link>
         <Link className="btn" href="/contact-us">Speak to us</Link>

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import ProductCard from '@/components/ProductCard';
+import PageHero from '@/components/PageHero';
 import ShopWheel from '@/components/ShopWheel';
 import ShopFilters from '@/components/ShopFilters';
 import { Drawers } from '@/components/Motion';
-import { getBrands, getCategories, getProducts } from '@/lib/strapi';
+import { getBrands, getProducts, getRanges } from '@/lib/strapi';
 
 export const revalidate = 30;
 
@@ -22,7 +23,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const [products, categories, brands] = await Promise.all([
     getProducts({ category: sp.category, brand: sp.brand, gender: sp.gender, q: sp.q, sort: sp.sort }),
-    getCategories(),
+    getRanges(),
     getBrands(),
   ]);
   const filtered = !!(sp.category || sp.brand || sp.gender || sp.q);
@@ -30,15 +31,10 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
   const heading = sp.brand ? brands.find((b) => b.slug === sp.brand)?.name : sp.category ? categories.find((c) => c.slug === sp.category)?.name : null;
 
   return (
-    <div className="page">
-      <div className="wrap shop-head">
-        <div>
-          <div className="eyebrow">{heading || 'The collection'}</div>
-          <h1>Choose your <span className="gold-text">deposit box</span></h1>
-          <p className="lead">Authentic perfumes, one bottle per box. Choose a range or a house and watch the vault wheel reshape itself into a bottle.</p>
-        </div>
-        <div className="shop-canvas"><ShopWheel filtered={filtered} tint={tint} /></div>
-      </div>
+    <div className="shop">
+      <PageHero compact title={heading ? 'Shop' : 'Choose your'} highlight={heading ? `${heading}.` : 'deposit box.'}
+        lead="Authentic perfumes, one bottle per box. Choose men's or women's, or a house, and watch the vault wheel reshape itself into a bottle."
+        aside={<div className="shop-canvas"><ShopWheel filtered={filtered} tint={tint} /></div>} />
 
       <ShopFilters sp={sp} categories={categories} brands={brands} count={products.length} />
 

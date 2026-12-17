@@ -45,7 +45,8 @@ export type ShippingMethod = { id: string; name: string; description: string | n
 export type Global = {
   siteName: string; tagline: string; announcement: string | null; footerText: string;
   contactEmail: string | null; contactPhone: string | null; whatsapp: string | null;
-  instagram: string | null; facebook: string | null; tiktok: string | null; logo: Media | null;
+  instagram: string | null; facebook: string | null; tiktok: string | null; youtube: string | null; logo: Media | null;
+  hours: { days: string; time: string; open: number[]; from: number; to: number }[];
 };
 
 export type Home = {
@@ -161,6 +162,15 @@ export async function getCategories(): Promise<{ name: string; slug: string }[]>
   return (data?.data || []).map((c: any) => ({ name: c.name, slug: c.slug }));
 }
 
+// The shop's ranges are only Men and Women. Other CMS categories (e.g. a brand line like Rasasi Hawas) belong under House.
+const RANGES: Record<string, string> = { 'for-him': 'For Men', 'for-her': 'For Women' };
+
+/** The ranges that exist in the CMS, in Men, Women order and with the shop's own names. */
+export async function getRanges(): Promise<{ name: string; slug: string }[]> {
+  const all = await getCategories();
+  return Object.keys(RANGES).filter((slug) => all.some((c) => c.slug === slug)).map((slug) => ({ slug, name: RANGES[slug] }));
+}
+
 export async function getBrands(): Promise<{ name: string; slug: string }[]> {
   const { data } = await strapi<any>('/brands?sort=name:asc&pagination[pageSize]=100');
   return (data?.data || []).map((c: any) => ({ name: c.name, slug: c.slug }));
@@ -188,8 +198,15 @@ export async function getGlobal(): Promise<Global> {
     tagline: g.tagline || 'Perfumes kept under lock and key.',
     announcement: g.announcement || null,
     footerText: g.footerText || 'Perfumes kept under lock and key. Secure insured shipping islandwide.',
-    contactEmail: g.contactEmail || null, contactPhone: g.contactPhone || null, whatsapp: g.whatsapp || null,
-    instagram: g.instagram || null, facebook: g.facebook || null, tiktok: g.tiktok || null,
+    // Empty CMS fields fall back to the details published on fragrancevault.lk/contact-us (Dec 2026).
+    contactEmail: g.contactEmail || 'fragrance.vault18@gmail.com', contactPhone: g.contactPhone || '+94 76 370 1230', whatsapp: g.whatsapp || '+94 76 370 1230',
+    instagram: g.instagram || 'https://www.instagram.com/fragrance_vault__', facebook: g.facebook || null,
+    tiktok: g.tiktok || 'https://www.tiktok.com/@dinuka_fragrance', youtube: g.youtube || 'https://www.youtube.com/@dinuka_fragrance',
+    // opening hours in Sri Lanka time; `open` holds the weekdays (0 = Sunday), from/to are hours of the day
+    hours: [
+      { days: 'Monday to Friday', time: '10:00 – 23:00', open: [1, 2, 3, 4, 5], from: 10, to: 23 },
+      { days: 'Saturday', time: '11:00 – 23:00', open: [6], from: 11, to: 23 },
+    ],
     logo: toMedia(g.logo, g.siteName || 'Fragrance Vault'),
   };
 }

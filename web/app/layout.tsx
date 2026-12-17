@@ -12,7 +12,7 @@ import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 import PrivacyNotice from '@/components/PrivacyNotice';
-import { getGlobal, getPages, getCategories } from '@/lib/strapi';
+import { getGlobal, getPages, getRanges } from '@/lib/strapi';
 import { SITE_URL } from '@/lib/format';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: '#050505', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [g, pages, cats] = await Promise.all([getGlobal(), getPages(), getCategories()]);
+  const [g, pages, cats] = await Promise.all([getGlobal(), getPages(), getRanges()]);
   const logo = g.logo?.url || '/logo.png';
   return (
     <html lang="en">

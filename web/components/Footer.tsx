@@ -29,7 +29,7 @@ export default function Footer({ logo, global: g, pages, categories }: { logo: s
     return () => { off(); io.disconnect(); };
   }, []);
 
-  const social = [['Instagram', g.instagram], ['Facebook', g.facebook], ['TikTok', g.tiktok]].filter(([, u]) => u) as [string, string][];
+  const social = [['Instagram', g.instagram], ['Facebook', g.facebook], ['TikTok', g.tiktok], ['YouTube', g.youtube]].filter(([, u]) => u) as [string, string][];
   return (
     <footer className="site-footer" ref={ref}>
       <div className="wrap foot-top">

@@ -1,39 +1,48 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { onFrame } from '@/lib/scroll';
+import { smoke } from '@/lib/smoke';
 
-/** Page opener: copy on the left, a vault door on the right whose wheel turns as you scroll. */
-export default function PageHero({ eyebrow, title, highlight, lead, plate, children }: { eyebrow: string; title: string; highlight: string; lead: string; plate: string; children?: React.ReactNode }) {
-  const door = useRef<HTMLDivElement>(null);
+/**
+ * Page opener in the home hero's world: gold smoke with the vault rings turning on the right, the copy on the left
+ * rising word by word, and an optional panel (`aside`) standing in front of the rings. `compact` keeps it short where
+ * the page's own content (the shop's boxes) should stay close to the top.
+ */
+export default function PageHero({ title, highlight, lead, aside, compact, children }: { title: string; highlight: string; lead: string; aside?: React.ReactNode; compact?: boolean; children?: React.ReactNode }) {
+  const root = useRef<HTMLElement>(null);
+  const cv = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
-    const el = door.current; if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const wheel = el.querySelector<HTMLElement>('.door-wheel'), ring = el.querySelector<HTMLElement>('.door-ring');
-    let y0 = -1;
-    return onFrame((f) => {
-      if (f.y === y0 || f.y > f.vh * 1.2) return; y0 = f.y;
-      if (wheel) wheel.style.transform = `rotate(${f.y * 0.35}deg)`;
-      if (ring) ring.style.transform = `rotate(${f.y * -0.12}deg)`;
-    });
+    const el = root.current, c = cv.current; if (!el || !c) return;
+    const wide = window.innerWidth >= 900;
+    const S = smoke(c, window.matchMedia('(prefers-reduced-motion: reduce)').matches, wide ? { rings: [0.74, 0.55], hush: [0.3, 0.55] } : { rings: [0.5, 0.82], hush: [0.5, 0.4] });
+    if (!S) { el.classList.add('no-gl'); return; }
+    const move = (e: PointerEvent) => { const r = el.getBoundingClientRect(); S.mx = (e.clientX - r.left) / r.width; S.my = (e.clientY - r.top) / r.height; };
+    const io = new IntersectionObserver(([e]) => { S.seen = e.isIntersecting; });
+    io.observe(el);
+    el.addEventListener('pointermove', move);
+    return () => { S.on = false; cancelAnimationFrame(S.raf); io.disconnect(); el.removeEventListener('pointermove', move); };
   }, []);
+
+  const words = `${title} ${highlight}`.split(' ').filter(Boolean);
+  const gold = highlight.split(' ').filter(Boolean).length;
+
   return (
-    <section className="phero">
+    <section className={`phero${aside ? ' has-aside' : ''}${compact ? ' compact' : ''}`} ref={root}>
+      <canvas className="fill hv-cv" ref={cv} aria-hidden="true" />
       <div className="wrap phero-in">
         <div className="phero-copy">
-          <span className="eyebrow rule">{eyebrow}</span>
-          <h1>{title} <span className="gold-text">{highlight}</span></h1>
-          <p className="lead">{lead}</p>
-          {children ? <div className="row phero-cta">{children}</div> : null}
+          <h1 className="hv-title" aria-label={words.join(' ')}>
+            {words.map((w, i) => (
+              <span className="hv-w" key={i} aria-hidden="true">
+                <span className={i >= words.length - gold ? 'gold-text' : undefined} style={{ '--i': i } as React.CSSProperties}>{w}</span>
+              </span>
+            ))}
+          </h1>
+          <p className="lead hv-lead">{lead}</p>
+          {children ? <div className="hv-cta phero-cta">{children}</div> : null}
         </div>
-        <div className="door" ref={door} aria-hidden="true">
-          <div className="door-ring" />
-          <div className="door-face">
-            <div className="door-wheel"><i /><i /><i /><b /></div>
-          </div>
-          <span className="door-plate">{plate}</span>
-          <span className="door-hinge" /><span className="door-hinge" />
-        </div>
+        {aside ? <div className="phero-aside">{aside}</div> : null}
       </div>
     </section>
   );

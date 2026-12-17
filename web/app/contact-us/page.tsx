@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { marked } from 'marked';
 import PageHero from '@/components/PageHero';
 import ContactComposer from '@/components/ContactComposer';
+import FrontDesk from '@/components/FrontDesk';
 import { Reveal } from '@/components/Motion';
 import { getGlobal, getPage, getPages, getPaymentMethods } from '@/lib/strapi';
 
@@ -10,7 +11,7 @@ export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const pg = await getPage('contact-us');
-  return { title: pg?.metaTitle || 'Contact us', description: pg?.metaDescription || 'Ask about a scent, a gift or an order. Reach Fragrance Vault on WhatsApp or by email.', alternates: { canonical: '/contact-us' } };
+  return { title: pg?.metaTitle || 'Contact us', description: pg?.metaDescription || 'Speak with Fragrance Vault: call or WhatsApp +94 76 370 1230, or email us. Open Monday to Saturday.', alternates: { canonical: '/contact-us' } };
 }
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -19,6 +20,7 @@ const ICONS: Record<string, React.ReactNode> = {
   Email: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 6.5l8.5 7 8.5-7" /></>,
   Instagram: <><rect x="4" y="4" width="16" height="16" rx="5" /><circle cx="12" cy="12" r="3.6" /><circle cx="17" cy="7" r="0.6" /></>,
   Facebook: <path d="M14 8h3V4.5h-3c-2.2 0-3.6 1.5-3.6 3.8V11H8v3.5h2.4V21H14v-6.5h2.6l.5-3.5H14V9c0-.6.4-1 1-1" />,
+  YouTube: <><rect x="3" y="6" width="18" height="12" rx="4" /><path d="M10.5 9.5v5l4.2-2.5z" /></>,
   TikTok: <path d="M14 4c.4 2.4 1.9 3.9 4.5 4.2v3.2a7.6 7.6 0 0 1-4.4-1.4v5.6A5.3 5.3 0 1 1 8.8 10v3.3a2 2 0 1 0 1.9 2V4z" />,
 };
 
@@ -32,6 +34,7 @@ export default async function Contact() {
     g.instagram && ['Instagram', 'Follow the vault', g.instagram, 'New arrivals first'],
     g.facebook && ['Facebook', 'Join us', g.facebook, 'News and offers'],
     g.tiktok && ['TikTok', 'Watch the vault', g.tiktok, 'Scents in motion'],
+    g.youtube && ['YouTube', 'Fragrance reviews', g.youtube, 'Subscribe for more'],
   ].filter(Boolean)) as [string, string, string, string][];
   const returns = pages.find((p) => /ship|return/i.test(p.slug));
   const pay = payments.map((p) => p.name);
@@ -46,10 +49,10 @@ export default async function Contact() {
 
   return (
     <div className="contact">
-      <PageHero eyebrow="Contact" title="Speak to the" highlight="keepers." plate="The front desk"
-        lead="A question about a scent, a gift or an order? Write to us and a real person from the vault will answer.">
-        {channels[0] ? <a className="btn btn-gold" href={channels[0][2]} target={channels[0][2].startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">{channels[0][0] === 'WhatsApp' ? 'Message on WhatsApp' : channels[0][3]}</a> : null}
-        <a className="btn" href="#write">Write a letter</a>
+      <PageHero title="Speak with" highlight="The Vault." aside={<FrontDesk g={g} />}
+        lead="Whether you seek a bespoke formulation or need assistance navigating our archive, our olfactory specialists are at your disposal.">
+        <a className="btn" href="#write">Write to us</a>
+        {g.contactEmail ? <a className="btn btn-quiet" href={`mailto:${g.contactEmail}`}>{g.contactEmail}</a> : null}
       </PageHero>
 
       {channels.length ? (
